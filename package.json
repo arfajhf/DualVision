@@ -1,6 +1,6 @@
 {
   "name": "dualvision",
-  "version": "0.1.0",
+  "version": "0.2.0-alpha.1",
   "private": true,
   "type": "module",
   "description": "Local digital forensics and image classification laboratory",

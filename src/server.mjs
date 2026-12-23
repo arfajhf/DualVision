@@ -5,6 +5,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { pack, unpack, inspect, MAX_IMAGE } from './container.mjs';
 import { classify } from './classify.mjs';
+import { createKeitaroProvider } from './keitaro.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const idPattern = /^[a-f0-9-]{36}$/;
@@ -27,7 +28,7 @@ function decode(value){
   if(typeof value !== 'string' || value.length > Math.ceil(MAX_IMAGE*4/3)+4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(value) || value.length%4!==0) throw httpError(400,'Invalid base64 image.');
   return Buffer.from(value,'base64');
 }
-export async function createApp({dataDir=resolve(ROOT,'data')}={}) {
+export async function createApp({dataDir=resolve(ROOT,'data'), keitaro=createKeitaroProvider()}={}) {
   await mkdir(dataDir, {recursive:true,mode:0o700});
   const events=[]; const totals={browser:0,automated:0,unknown:0,live:0,lab:0};
   function record(id, classification, mode, variant) {
@@ -47,7 +48,19 @@ export async function createApp({dataDir=resolve(ROOT,'data')}={}) {
       if(req.headers['sec-fetch-site'] === 'cross-site') throw httpError(403,'Cross-site requests are disabled.');
       const path = new URL(req.url,'http://localhost').pathname;
       if(req.method==='GET' && staticFiles[path]) { const [file,type]=staticFiles[path]; return send(res,200,await readFile(resolve(ROOT,'public',file)),type); }
-      if(req.method==='GET' && path==='/api/health') return send(res,200,{status:'ok',version:'0.1.0'});
+      if(req.method==='GET' && path==='/api/health') return send(res,200,{status:'ok',version:'0.2.0-alpha.1'});
+      // Keitaro is an aggregate reporting integration only, independent of image serving.
+      if(req.method==='GET' && path==='/api/keitaro/status') return send(res,200,keitaro.status());
+      if(req.method==='POST' && path==='/api/keitaro/test') {
+        await jsonBody(req);
+        await keitaro.report('today', {force:true});
+        return send(res,200,{ok:true, ...keitaro.status()});
+      }
+      if(req.method==='POST' && path==='/api/keitaro/report') {
+        const body=await jsonBody(req);
+        if(typeof body?.period !== 'string') throw httpError(400,'Provide a report period.');
+        return send(res,200,await keitaro.report(body.period));
+      }
       if(req.method==='GET' && path==='/api/events') return send(res,200,{totals,events:events.slice(0,100),retained:events.length});
       if(req.method==='GET' && path==='/api/containers') {
         const files=await readdir(dataDir); const containers=[];
@@ -90,6 +103,7 @@ export async function createApp({dataDir=resolve(ROOT,'data')}={}) {
   });
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1])).href) {
+  try {process.loadEnvFile(resolve(ROOT,'.env'));} catch(error){if(error.code!=='ENOENT') throw error;}
   const port=Number(process.env.PORT||8080);
   const app=await createApp();
   app.listen(port,'127.0.0.1',()=>console.log(`DualVision laboratory: http://127.0.0.1:${port}`));

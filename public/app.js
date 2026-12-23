@@ -88,3 +88,34 @@ async function refreshEvents(){
   catch{$('connection').textContent='Disconnected';}
 }
 $('filter-mode').addEventListener('change',renderEvents);loadContainers().catch(e=>status('generator-status',e.message,true));refreshEvents();setInterval(refreshEvents,2000);
+
+const keitaroButtons = [$('keitaro-test'),$('keitaro-sync')];
+let keitaroConfigured=false;
+function keitaroBusy(busy){for(const button of keitaroButtons)button.disabled=busy||!keitaroConfigured;}
+async function keitaroStatus(){
+  try{
+    const data=await api('/api/keitaro/status');
+    keitaroConfigured=data.configured;
+    $('keitaro-state').textContent=data.lastSuccess?'Connected':data.configured?'Ready':'Not configured';
+    $('keitaro-config').textContent=data.configured?data.host+' · '+data.timezone:data.message;
+  }catch(error){$('keitaro-state').textContent='Unavailable';$('keitaro-config').textContent=error.message;keitaroConfigured=false;}
+  keitaroBusy(false);
+}
+$('keitaro-test').addEventListener('click',async()=>{
+  keitaroBusy(true);status('keitaro-test-status','Menguji akses laporan...');
+  try{await api('/api/keitaro/test',options({}));status('keitaro-test-status','Koneksi dan akses laporan berhasil.');$('keitaro-state').textContent='Connected';}
+  catch(error){status('keitaro-test-status',error.message,true);$('keitaro-state').textContent='Error';}
+  finally{keitaroBusy(false);}
+});
+$('keitaro-form').addEventListener('submit',async e=>{
+  e.preventDefault();keitaroBusy(true);status('keitaro-report-status','Mengambil laporan Keitaro...');
+  try{
+    const data=await api('/api/keitaro/report',options({period:$('keitaro-period').value}));
+    for(const metric of ['clicks','bots','unflagged'])$('keitaro-'+metric).textContent=data[metric].toLocaleString('id-ID');
+    $('keitaro-share').textContent=data.botShare.toLocaleString('id-ID',{maximumFractionDigits:2})+'%';
+    $('keitaro-summary').textContent='Periode: '+$('keitaro-period').selectedOptions[0].textContent+' · '+data.timezone+' · '+new Date(data.updatedAt).toLocaleString('id-ID')+(data.cached?' · Cache':'')+'. Tidak terhubung dengan request gambar lokal.';
+    status('keitaro-report-status','Laporan berhasil diambil.');$('keitaro-state').textContent='Connected';
+  }catch(error){status('keitaro-report-status',error.message,true);$('keitaro-state').textContent='Error';}
+  finally{keitaroBusy(false);}
+});
+keitaroStatus();

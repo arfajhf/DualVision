@@ -1,4 +1,4 @@
-# DualVision v0.1.0
+# DualVision v0.2.0-alpha.1
 
 DualVision merupakan proof of concept laboratorium forensik digital lokal untuk mengemas dua gambar dalam satu container, memeriksa integritas file, memantau request HTTP, dan menguji klasifikasi User-Agent.
 
@@ -14,6 +14,23 @@ npm start
 ```
 
 Buka http://127.0.0.1:8080. Port dapat diubah dengan `PORT=8081 npm start`. Server hanya mendengarkan pada loopback dan menolak host serta origin luar. Jangan mengeksposnya ke internet melalui reverse proxy.
+
+## Integrasi Keitaro 11 Expert (opsional)
+
+Versi alpha menambahkan menu **Integrations** untuk menguji akses laporan dan menyinkronkan statistik bot agregat dari Keitaro. Dashboard lokal dapat berjalan tanpa Keitaro.
+
+1. Salin template konfigurasi: `cp .env.example .env`.
+2. Isi `KEITARO_BASE_URL` dengan origin HTTPS tracker, tanpa path, dan `KEITARO_API_KEY` dengan kunci Admin API yang memiliki izin laporan. Gunakan akses minimum yang diperlukan.
+3. Simpan `.env` secara lokal (`chmod 600 .env`). Jangan commit atau bagikan kunci.
+4. Jalankan ulang `npm start`, buka Integrations, klik **Test connection**, pilih periode, lalu **Sync report**.
+
+Integrasi hanya membangun laporan agregat `clicks` dan `bots`, melalui `POST /admin_api/v1/report/build` dengan `dimensions` dan `measures` sesuai dokumentasi API saat pengembangan. Angka "Not flagged" merupakan selisih total klik dan bot yang terdeteksi, bukan jumlah manusia terverifikasi.
+
+Statistik Keitaro tetap terpisah dari log gambar DualVision. Tidak ada upload gambar, data request, alamat IP, User-Agent, atau routing konten melalui Keitaro. Permintaan laporan dipicu manual, menggunakan HTTPS, timeout 8 detik, cache 30 detik untuk setiap periode, dan tidak mengikuti redirect upstream.
+
+Pengujian integrasi menggunakan respons API mock. Koneksi dan skema respons server Expert milik pengguna masih harus divalidasi dengan **Test connection**. Jika tracker mengembalikan format tak dikenal, dashboard menunjukkan error, bukan statistik nol yang menyesatkan.
+
+Referensi resmi: [Keitaro Admin API](https://docs.keitaro.io/en/development/admin-api.html), [API Reference](https://admin-api.docs.keitaro.io/).
 
 ## Alur penggunaan
 
@@ -52,6 +69,7 @@ DVS1 bukan format gambar standar atau PNG polyglot. File membutuhkan aplikasi in
 ```
 src/container.mjs   Penyimpanan dan pemeriksaan DVS1
 src/classify.mjs    Klasifikasi User-Agent
+src/keitaro.mjs     Adapter laporan agregat Keitaro (opsional)
 src/server.mjs      Server HTTP lokal dan API
 public/             Dashboard responsif
 test/               Unit dan integration tests

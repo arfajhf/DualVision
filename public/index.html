@@ -4,8 +4,8 @@
 <body>
 <aside class="sidebar">
   <a class="brand" href="#dashboard"><span class="mark">◈</span><span>DualVision<small>Image laboratory</small></span></a>
-  <nav aria-label="Navigasi"><a href="#dashboard">Dashboard</a><a href="#generator">Image Generator</a><a href="#library">Image Library</a><a href="#simulation">Detection Lab</a><a href="#inspector">Forensic Inspector</a><a href="#monitor">Request Logs</a></nav>
-  <div class="sidefoot"><span class="dot"></span> Local workspace <small>v0.1.0 · PoC</small></div>
+  <nav aria-label="Navigasi"><a href="#dashboard">Dashboard</a><a href="#generator">Image Generator</a><a href="#library">Image Library</a><a href="#simulation">Detection Lab</a><a href="#inspector">Forensic Inspector</a><a href="#monitor">Request Logs</a><a href="#integrations">Integrations</a></nav>
+  <div class="sidefoot"><span class="dot"></span> Local workspace <small>v0.2.0-alpha.1</small></div>
 </aside>
 <main>
 <header id="dashboard"><div><p class="eyebrow">Digital forensics / workspace</p><h1>Image laboratory</h1><p class="muted">Buat container gambar, uji klasifikasi, dan periksa request HTTP.</p></div><div class="status"><span class="dot"></span> <span id="connection">Connecting</span></div></header>
@@ -29,6 +29,30 @@
 <section class="panel" id="monitor"><div class="sectionhead"><div><h2>Request Logs</h2><p>Request aktual dan simulasi · diperbarui setiap 2 detik.</p></div><span class="tag" id="retained">0 events</span></div>
 <div class="filter"><label for="filter-mode">Mode</label><select id="filter-mode"><option value="all">Semua</option><option value="live">Live</option><option value="lab">Lab</option></select></div>
 <div class="tablewrap"><table><thead><tr><th>Waktu</th><th>Mode</th><th>Klasifikasi</th><th>Gambar</th><th>User-Agent / alasan</th></tr></thead><tbody id="events"><tr><td colspan="5" class="empty">Belum ada request.</td></tr></tbody></table></div>
+</section>
+<section class="panel integrations" id="integrations">
+<div class="sectionhead"><div><h2>Integrations</h2><p>Keitaro 11 · Statistik traffic agregat dari tracker.</p></div><span class="tag" id="keitaro-state">Checking</span></div>
+<div class="integration-layout">
+<div>
+<h3>Keitaro connection</h3>
+<p class="muted" id="keitaro-config">Memuat status konfigurasi...</p>
+<p class="muted">Atur URL HTTPS dan API key di file <code>.env</code> server, lalu restart aplikasi. Kunci tidak ditampilkan di browser.</p>
+<button class="secondary" type="button" id="keitaro-test" disabled>Test connection</button>
+<p class="message" id="keitaro-test-status" role="status"></p>
+</div>
+<form id="keitaro-form">
+<label for="keitaro-period">Periode laporan</label><select id="keitaro-period"><option value="today">Hari ini</option><option value="yesterday">Kemarin</option><option value="7_days_ago">7 hari terakhir (interval Keitaro)</option></select>
+<button type="submit" id="keitaro-sync" disabled>Sync report</button>
+<p class="message" id="keitaro-report-status" role="status"></p>
+</form>
+</div>
+<div class="keitaro-metrics" aria-label="Statistik Keitaro">
+<article><small>Clicks</small><strong id="keitaro-clicks">—</strong></article>
+<article><small>Flagged bots</small><strong id="keitaro-bots">—</strong></article>
+<article><small>Not flagged</small><strong id="keitaro-unflagged">—</strong></article>
+<article><small>Bot share</small><strong id="keitaro-share">—</strong></article>
+</div>
+<p class="muted" id="keitaro-summary">Belum ada laporan. Data Keitaro terpisah dari request gambar lokal; kategori not flagged bukan bukti manusia.</p>
 </section>
 <footer>DualVision · Log tersimpan sementara dalam memori. Tidak merekam alamat IP atau identitas personal.</footer>
 </main></body></html>
