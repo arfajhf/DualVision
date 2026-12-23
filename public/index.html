@@ -5,7 +5,7 @@
 <aside class="sidebar">
   <a class="brand" href="#dashboard"><span class="mark">◈</span><span>DualVision<small>Image laboratory</small></span></a>
   <nav aria-label="Navigasi"><a href="#dashboard">Dashboard</a><a href="#generator">Image Generator</a><a href="#library">Image Library</a><a href="#simulation">Detection Lab</a><a href="#inspector">Forensic Inspector</a><a href="#monitor">Request Logs</a><a href="#integrations">Integrations</a></nav>
-  <div class="sidefoot"><span class="dot"></span> Local workspace <small>v0.2.0-alpha.1</small></div>
+  <div class="sidefoot"><span class="dot"></span> Local workspace <small>v0.2.0-alpha.2</small></div>
 </aside>
 <main>
 <header id="dashboard"><div><p class="eyebrow">Digital forensics / workspace</p><h1>Image laboratory</h1><p class="muted">Buat container gambar, uji klasifikasi, dan periksa request HTTP.</p></div><div class="status"><span class="dot"></span> <span id="connection">Connecting</span></div></header>
@@ -17,7 +17,7 @@
 <div class="uploads"><label class="upload"><span class="variant">A</span><strong>Gambar utama</strong><span class="upload-art" id="apreview">＋</span><input type="file" id="file-a" accept="image/png,image/jpeg" required><small>Maks. 6 MiB</small></label><label class="upload"><span class="variant alt">B</span><strong>Gambar alternatif</strong><span class="upload-art" id="bpreview">＋</span><input type="file" id="file-b" accept="image/png,image/jpeg" required><small>Maks. 6 MiB</small></label></div>
 <button id="generate" type="submit">Generate container</button><p id="generator-status" class="message" role="status"></p>
 </form></section>
-<section class="panel" id="library"><div class="sectionhead"><div><h2>Image Library</h2><p>Container tersimpan di perangkat ini.</p></div><button class="secondary" id="refresh" type="button">Refresh</button></div><div id="containers" class="container-list"><p class="empty">Belum ada container.</p></div></section>
+<section class="panel" id="library"><div class="sectionhead"><div><h2>Image Library</h2><p>Unduh gambar A sebagai PNG, JPG, atau WebP. Master tersimpan privat.</p></div><button class="secondary" id="refresh" type="button">Refresh</button></div><div id="containers" class="container-list"><p class="empty">Belum ada container.</p></div></section>
 <section class="panel" id="simulation"><div class="sectionhead"><div><h2>Detection Lab</h2><p>Simulasikan User-Agent dan bandingkan hasil A/B.</p></div><span class="tag">Simulasi</span></div>
 <form id="simulate-form"><label for="test-container">Container</label><select id="test-container" required><option value="">Pilih container</option></select>
 <label for="preset">Skenario</label><select id="preset"><option value="browser">Browser</option><option value="automated">Bot lab</option><option value="unknown">Unknown</option><option value="custom">Custom</option></select>

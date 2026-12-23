@@ -1,14 +1,15 @@
-# DualVision v0.2.0-alpha.1
+# DualVision v0.2.0-alpha.2
 
 DualVision merupakan proof of concept laboratorium forensik digital lokal untuk mengemas dua gambar dalam satu container, memeriksa integritas file, memantau request HTTP, dan menguji klasifikasi User-Agent.
 
 ## Menjalankan aplikasi
 
-Persyaratan: Node.js 22 atau lebih baru. Tidak ada dependensi pihak ketiga.
+Persyaratan: Node.js 22 atau lebih baru. Sharp digunakan untuk encoding gambar standar.
 
 ```bash
 git clone https://github.com/arfajhf/DualVision.git
 cd DualVision
+npm install
 npm test
 npm start
 ```
@@ -35,11 +36,22 @@ Referensi resmi: [Keitaro Admin API](https://docs.keitaro.io/en/development/admi
 ## Alur penggunaan
 
 1. Upload dua gambar PNG/JPEG masing-masing maksimal 6 MiB pada Image Generator.
-2. Generate file `.dvs` dan unduh dari Image Library.
+2. Generate master container. Pilih PNG, JPG, atau WebP di Image Library dan klik **Download A** untuk mengunduh gambar utama. Inspector juga menyediakan ekspor eksplisit gambar B.
 3. Inspect untuk melihat tipe file, ukuran, hash SHA-256, dan status integritas.
 4. Pilih skenario Browser/Bot lab/Unknown pada Detection Lab. Uji User-Agent dan lihat gambar A/B yang dipilih dalam simulasi.
 5. Buka **Open monitor image** untuk membuat request aktual. Dashboard dan Request Logs menampilkan klasifikasi dengan alasan, waktu, dan mode.
 6. Jalankan `npm test` untuk menguji container, klasifikasi, dan alur HTTP.
+
+## Ekspor gambar standar
+
+Image Library menyediakan PNG, JPG, dan WebP. Ekspor menggunakan Sharp untuk mendekode dan mengenkode ulang gambar yang dipilih, bukan hanya mengganti ekstensi. PNG dan WebP mempertahankan transparansi jika ada; JPG menggunakan latar putih untuk piksel transparan. Metadata asli tidak ikut disalin.
+
+- `.dvs` tetap disimpan sebagai master privat di direktori data lokal. Tidak ada lagi endpoint untuk mengunduh master container; rute lama `/download` sekarang mengekspor gambar A sebagai PNG.
+- Ekspor dari Image Library selalu gambar A. Inspector menyediakan pilihan eksplisit untuk ekspor A dan B secara terpisah.
+- File hasil ekspor dapat dibuka di galeri standar. File tidak mengandung dua payload, kode deteksi User-Agent, maupun callback monitoring. Konversi eksternal tidak otomatis terhubung kembali ke DualVision.
+- Input gambar PNG/JPEG maksimal 6 MiB; ekspor maksimal 16 megapiksel dan 32 MiB. JPG/WebP memakai kualitas 90.
+
+Untuk memperbarui instalasi lama, jalankan `git pull origin main`, `npm install`, lalu restart aplikasi. Semua master DVS1 lama tetap dapat digunakan tanpa migrasi data.
 
 ## Format container DVS1
 
@@ -68,6 +80,7 @@ DVS1 bukan format gambar standar atau PNG polyglot. File membutuhkan aplikasi in
 
 ```
 src/container.mjs   Penyimpanan dan pemeriksaan DVS1
+src/export.mjs      Ekspor PNG, JPG, dan WebP
 src/classify.mjs    Klasifikasi User-Agent
 src/keitaro.mjs     Adapter laporan agregat Keitaro (opsional)
 src/server.mjs      Server HTTP lokal dan API
@@ -77,4 +90,4 @@ test/               Unit dan integration tests
 
 ## Roadmap
 
-PoC memakai Node.js dan frontend JavaScript tanpa dependensi agar mudah dijalankan dan diuji. Migrasi Go, React/TypeScript, PostgreSQL, Redis, autentikasi, dan WebSocket belum termasuk versi ini; monitoring saat ini menggunakan polling setiap dua detik.
+PoC memakai Node.js, frontend JavaScript tanpa framework, dan Sharp untuk ekspor gambar. Migrasi Go, React/TypeScript, PostgreSQL, Redis, autentikasi, dan WebSocket belum termasuk versi ini; monitoring saat ini menggunakan polling setiap dua detik.

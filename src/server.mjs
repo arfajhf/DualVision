@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { pack, unpack, inspect, MAX_IMAGE } from './container.mjs';
 import { classify } from './classify.mjs';
 import { createKeitaroProvider } from './keitaro.mjs';
+import { exportImage } from './export.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const idPattern = /^[a-f0-9-]{36}$/;
@@ -30,6 +31,7 @@ function decode(value){
 }
 export async function createApp({dataDir=resolve(ROOT,'data'), keitaro=createKeitaroProvider()}={}) {
   await mkdir(dataDir, {recursive:true,mode:0o700});
+  let activeExports=0;
   const events=[]; const totals={browser:0,automated:0,unknown:0,live:0,lab:0};
   function record(id, classification, mode, variant) {
     const event={id:randomUUID(),containerId:id,time:new Date().toISOString(),mode,variant,...classification};
@@ -48,7 +50,7 @@ export async function createApp({dataDir=resolve(ROOT,'data'), keitaro=createKei
       if(req.headers['sec-fetch-site'] === 'cross-site') throw httpError(403,'Cross-site requests are disabled.');
       const path = new URL(req.url,'http://localhost').pathname;
       if(req.method==='GET' && staticFiles[path]) { const [file,type]=staticFiles[path]; return send(res,200,await readFile(resolve(ROOT,'public',file)),type); }
-      if(req.method==='GET' && path==='/api/health') return send(res,200,{status:'ok',version:'0.2.0-alpha.1'});
+      if(req.method==='GET' && path==='/api/health') return send(res,200,{status:'ok',version:'0.2.0-alpha.2'});
       // Keitaro is an aggregate reporting integration only, independent of image serving.
       if(req.method==='GET' && path==='/api/keitaro/status') return send(res,200,keitaro.status());
       if(req.method==='POST' && path==='/api/keitaro/test') {
@@ -76,11 +78,22 @@ export async function createApp({dataDir=resolve(ROOT,'data'), keitaro=createKei
         const id=randomUUID(); await writeFile(resolve(dataDir,id+'.dvs'),bytes,{flag:'wx',mode:0o600});
         return send(res,201,{id,...inspect(bytes)});
       }
-      const match=path.match(/^\/api\/containers\/([a-f0-9-]{36})(?:\/(images\/[ab]|download|simulate))?$/);
+      const match=path.match(/^\/api\/containers\/([a-f0-9-]{36})(?:\/(images\/[ab]|download(?:\/[ab]\/(?:png|jpg|webp))?|simulate))?$/);
       if(match) {
         const [,id,action]=match; const bytes=await load(id);
         if(req.method==='GET' && !action) return send(res,200,{id,...inspect(bytes)});
-        if(req.method==='GET' && action==='download') {res.setHeader('Content-Disposition',`attachment; filename="${id}.dvs"`);return send(res,200,bytes,'application/octet-stream');}
+        if(req.method==='GET' && (action==='download' || action?.startsWith('download/'))) {
+          // The legacy download route now exports the primary image as PNG.
+          const [,variant='a',format='png']=action.split('/');
+          if(activeExports>=2) throw httpError(429,'Two exports are already running. Try again shortly.');
+          activeExports++;
+          try {
+            const image=unpack(bytes).images[variant==='a'?0:1];
+            const result=await exportImage(image.data,format);
+            res.setHeader('Content-Disposition',`attachment; filename="dualvision-${id}-${variant}.${result.ext}"`);
+            return send(res,200,result.data,result.mime);
+          } finally {activeExports--;}
+        }
         if(req.method==='GET' && action?.startsWith('images/')) {const image=unpack(bytes).images[action.endsWith('/a')?0:1]; return send(res,200,image.data,image.mime);}
         if(req.method==='POST' && action==='simulate') {
           const body=await jsonBody(req); if(typeof body.ua!=='string'||body.ua.length>512) throw httpError(400,'Provide a User-Agent string of up to 512 characters.');

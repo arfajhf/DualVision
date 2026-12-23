@@ -37,6 +37,28 @@ $('generator-form').addEventListener('submit',async e=>{
 function link(text,url,download=false){
   const a=el('a',text); a.href=url; if(download)a.download='';else{a.target='_blank';a.rel='noopener noreferrer';}return a;
 }
+function exportControls(id, variant='a'){
+  const row=el('div',undefined,'export-controls');
+  const format=el('select');format.setAttribute('aria-label','Format ekspor gambar '+variant.toUpperCase());
+  for(const [value,label] of [['png','PNG'],['jpg','JPG'],['webp','WebP']])format.add(new Option(label,value));
+  const button=el('button','Download '+variant.toUpperCase(),'secondary');
+  const feedback=el('small');feedback.setAttribute('role','status');
+  button.addEventListener('click',async()=>{
+    const type=format.value;button.disabled=true;feedback.classList.remove('error');feedback.textContent='Memproses gambar...';
+    try{
+      const response=await fetch('/api/containers/'+id+'/download/'+variant+'/'+type);
+      if(!response.ok){const data=await response.json();throw Error(data.error||'Download failed.');}
+      const expected={'png':'image/png','jpg':'image/jpeg','webp':'image/webp'}[type];
+      if(response.headers.get('Content-Type')!==expected)throw Error('Format respons tidak sesuai.');
+      const blob=await response.blob(),url=URL.createObjectURL(blob);
+      const anchor=el('a');anchor.href=url;anchor.download='dualvision-'+id+'-'+variant+'.'+type;
+      document.body.append(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+      feedback.textContent=type.toUpperCase()+' siap diunduh.';
+    }catch(error){feedback.textContent=error.message;feedback.classList.add('error');}
+    finally{button.disabled=false;}
+  });
+  row.append(format,button,feedback);return row;
+}
 async function loadContainers(){
   const result=await api('/api/containers'); containers=result.containers;
   const list=$('containers'); list.replaceChildren();
@@ -47,7 +69,7 @@ async function loadContainers(){
     if(item.integrity==='verified'){
       select.add(new Option(item.id.slice(0,8)+' · '+formatBytes(item.size),item.id));
       const actions=el('div',undefined,'actions');
-      const inspectButton=el('button','Inspect','secondary');inspectButton.addEventListener('click',async()=>{select.value=item.id;await inspectContainer(item.id);});actions.append(inspectButton,link('Download .dvs','/api/containers/'+item.id+'/download',true),link('Open monitor image','/i/'+item.id));card.append(actions);
+      const inspectButton=el('button','Inspect','secondary');inspectButton.addEventListener('click',async()=>{select.value=item.id;await inspectContainer(item.id);});actions.append(inspectButton,link('Open monitor image','/i/'+item.id));card.append(actions,exportControls(item.id,'a'));
     }list.append(card);
   }
   if(!containers.length)list.append(el('p','Belum ada container.','empty'));
@@ -59,7 +81,7 @@ async function inspectContainer(id){
   try{
     const item=await api('/api/containers/'+id);const meta=el('div',undefined,'metadata');
     meta.append(el('strong',item.format+' · '+formatBytes(item.size)+' · Verified'),el('p','Container SHA-256'),el('span',item.sha256,'hash'));
-    for(const image of item.images){const block=el('div',undefined,'meta-card');block.append(el('strong','Image '+image.variant),el('p',image.mime+' · '+formatBytes(image.size)),el('span',image.sha256,'hash'),link('Preview image '+image.variant,'/api/containers/'+id+'/images/'+image.variant.toLowerCase()));meta.append(block);}
+    for(const image of item.images){const block=el('div',undefined,'meta-card');block.append(el('strong','Image '+image.variant),el('p',image.mime+' · '+formatBytes(image.size)),el('span',image.sha256,'hash'),link('Preview image '+image.variant,'/api/containers/'+id+'/images/'+image.variant.toLowerCase()),exportControls(id,image.variant.toLowerCase()));meta.append(block);}
     target.append(meta);
   }catch(error){target.append(el('p',error.message,'error'));}
 }
